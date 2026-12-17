@@ -31,9 +31,21 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-bd_gestaoevento}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      # Temporario enquanto as migrations do Flyway nao estiverem prontas;
-      # alterar para validate (ou remover) quando as migrations forem adicionadas.
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+    networks:
+      - gestao-eventos-net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ${FRONTEND_CONTEXT:-https://github.com/Led-ds/gestao-evento-app.git#main}
+      dockerfile: Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    environment:
+      API_UPSTREAM: http://backend:8080
     networks:
       - gestao-eventos-net
     restart: unless-stopped
