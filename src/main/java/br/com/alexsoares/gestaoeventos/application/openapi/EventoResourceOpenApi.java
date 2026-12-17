@@ -18,8 +18,8 @@ import org.springframework.http.ResponseEntity;
 public interface EventoResourceOpenApi {
 
     @Operation(
-            summary = "Listar eventos ativos com paginação",
-            description = "Retorna uma página de eventos ativos (não excluídos logicamente)."
+            summary = "Listar eventos com paginação e filtros opcionais",
+            description = "Retorna uma página de eventos publicados e cancelados, permitindo filtrar por busca textual, situação e período inicial inclusivo."
     )
     @ApiResponses({
             @ApiResponse(
@@ -29,13 +29,27 @@ public interface EventoResourceOpenApi {
             ),
             @ApiResponse(
                     responseCode = "400",
-                    description = "Parâmetros de paginação inválidos",
+                    description = "Parâmetros de paginação ou filtro inválidos",
                     content = @Content(schema = @Schema(implementation = ApiError.class))
             )
     })
     ResponseEntity<EventoPaginaResposta> listar(
             @Parameter(description = "Número da página (inicia em 0)", example = "0") int page,
-            @Parameter(description = "Quantidade de itens por página (entre 1 e 100)", example = "10") int size
+            @Parameter(description = "Quantidade de itens por página (entre 1 e 100)", example = "10") int size,
+            @Parameter(description = "Busca parcial (case-insensitive) no título ou local do evento", example = "Porto") String search,
+            @Parameter(
+                    description = "Situação do evento",
+                    example = "PUBLISHED",
+                    schema = @Schema(allowableValues = {"PUBLISHED", "CANCELLED"})
+            ) String status,
+            @Parameter(
+                    description = "Data/hora inicial mínima (inclusiva) em ISO-8601 com offset ou Z",
+                    example = "2027-05-10T09:00:00-03:00"
+            ) String startFrom,
+            @Parameter(
+                    description = "Data/hora inicial máxima (inclusiva) em ISO-8601 com offset ou Z",
+                    example = "2027-05-10T18:00:00-03:00"
+            ) String startTo
     );
 
     @Operation(
@@ -60,7 +74,7 @@ public interface EventoResourceOpenApi {
 
     @Operation(
             summary = "Cadastrar novo evento",
-            description = "Cria um novo evento em situação inicial de rascunho e retorna o cabeçalho Location."
+            description = "Cria um novo evento em situação inicial publicada e retorna o cabeçalho Location."
     )
     @ApiResponses({
             @ApiResponse(
@@ -119,7 +133,7 @@ public interface EventoResourceOpenApi {
 
     @Operation(
             summary = "Excluir evento logicamente",
-            description = "Realiza a exclusão lógica do evento, mantendo o registro no banco de dados."
+            description = "Realiza a exclusão lógica do evento, preenchendo deleted_at e marcando-o como cancelado, mantendo o registro no banco de dados."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Evento excluído logicamente com sucesso"),

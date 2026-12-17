@@ -5,7 +5,6 @@ import br.com.alexsoares.gestaoeventos.application.dto.EventoRequisicao;
 import br.com.alexsoares.gestaoeventos.application.dto.EventoResposta;
 import br.com.alexsoares.gestaoeventos.application.mapper.EventoMapper;
 import br.com.alexsoares.gestaoeventos.domain.entities.Evento;
-import br.com.alexsoares.gestaoeventos.domain.entities.SituacaoEvento;
 import br.com.alexsoares.gestaoeventos.domain.exceptions.EventNotFoundException;
 import br.com.alexsoares.gestaoeventos.domain.exceptions.EventScheduleConflictException;
 import br.com.alexsoares.gestaoeventos.domain.exceptions.InvalidEventDataException;
@@ -45,8 +44,7 @@ public class EventoServicoImpl implements EventoServico {
         boolean possuiConflito = eventRepository.existeConflitoDeAgenda(
                 evento.getLocal(),
                 evento.getInicioEm(),
-                evento.getTerminoEm(),
-                SituacaoEvento.CANCELADO
+                evento.getTerminoEm()
         );
         if (possuiConflito) {
             throw new EventScheduleConflictException(evento.getLocal());
@@ -97,8 +95,7 @@ public class EventoServicoImpl implements EventoServico {
                 id,
                 evento.getLocal(),
                 evento.getInicioEm(),
-                evento.getTerminoEm(),
-                SituacaoEvento.CANCELADO
+                evento.getTerminoEm()
         );
         if (possuiConflito) {
             throw new EventScheduleConflictException(evento.getLocal());
@@ -106,30 +103,6 @@ public class EventoServicoImpl implements EventoServico {
 
         Evento eventoAtualizado = eventRepository.save(evento);
         return eventoMapper.paraResposta(eventoAtualizado);
-    }
-
-    @Override
-    @Transactional
-    public EventoResposta publicar(Long id) {
-        Evento evento = buscarEventoAtivo(id);
-        evento.publicar(horarioAtual());
-        return eventoMapper.paraResposta(eventRepository.save(evento));
-    }
-
-    @Override
-    @Transactional
-    public EventoResposta cancelar(Long id) {
-        Evento evento = buscarEventoAtivo(id);
-        evento.cancelar(horarioAtual());
-        return eventoMapper.paraResposta(eventRepository.save(evento));
-    }
-
-    @Override
-    @Transactional
-    public EventoResposta concluir(Long id) {
-        Evento evento = buscarEventoAtivo(id);
-        evento.concluir(horarioAtual());
-        return eventoMapper.paraResposta(eventRepository.save(evento));
     }
 
     @Override

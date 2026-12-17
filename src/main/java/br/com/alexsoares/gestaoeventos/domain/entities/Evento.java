@@ -5,8 +5,6 @@ import br.com.alexsoares.gestaoeventos.domain.exceptions.InvalidEventDataExcepti
 import br.com.alexsoares.gestaoeventos.domain.exceptions.InvalidEventStateException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -23,10 +21,10 @@ import java.time.OffsetDateTime;
 public class Evento {
 
     public static final int TAMANHO_MINIMO_TITULO = 3;
-    public static final int TAMANHO_MAXIMO_TITULO = 150;
-    public static final int TAMANHO_MAXIMO_DESCRICAO = 2000;
+    public static final int TAMANHO_MAXIMO_TITULO = 100;
+    public static final int TAMANHO_MAXIMO_DESCRICAO = 1000;
     public static final int TAMANHO_MINIMO_LOCAL = 3;
-    public static final int TAMANHO_MAXIMO_LOCAL = 255;
+    public static final int TAMANHO_MAXIMO_LOCAL = 200;
     public static final int CAPACIDADE_MINIMA = 1;
 
     @Id
@@ -54,9 +52,8 @@ public class Evento {
     @Column(name = "registered_count", nullable = false)
     private Integer totalInscritos;
 
-    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
-    private SituacaoEvento situacao;
+    private String situacao;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
@@ -97,7 +94,7 @@ public class Evento {
         this.terminoEm = terminoEm;
         this.capacidade = validarCapacidade(capacidade);
         this.totalInscritos = 0;
-        this.situacao = SituacaoEvento.RASCUNHO;
+        this.situacao = SituacaoEvento.PUBLICADO.getCodigoPersistido();
         this.criadoEm = dataHoraReferencia;
         this.atualizadoEm = dataHoraReferencia;
     }
@@ -113,11 +110,6 @@ public class Evento {
     ) {
         OffsetDateTime dataHoraReferencia = validarDataHoraReferencia(agora);
         garantirNaoExcluido();
-        if (!this.situacao.permiteEdicao()) {
-            throw new InvalidEventStateException(
-                    "Não é possível editar um evento com situação %s.".formatted(this.situacao)
-            );
-        }
 
         String tituloValidado = validarTitulo(titulo);
         String descricaoValidada = validarDescricao(descricao);
@@ -138,40 +130,14 @@ public class Evento {
         this.terminoEm = terminoEm;
         this.local = localValidado;
         this.capacidade = capacidadeValidada;
-        this.atualizadoEm = dataHoraReferencia;
-    }
-
-    public void publicar(OffsetDateTime agora) {
-        OffsetDateTime dataHoraReferencia = validarDataHoraReferencia(agora);
-        garantirNaoExcluido();
-        garantirTransicaoPermitida(SituacaoEvento.PUBLICADO);
-        if (!this.inicioEm.isAfter(dataHoraReferencia)) {
-            throw new InvalidEventStateException("Não é possível publicar um evento cuja data de início já passou.");
-        }
-        this.situacao = SituacaoEvento.PUBLICADO;
-        this.atualizadoEm = dataHoraReferencia;
-    }
-
-    public void cancelar(OffsetDateTime agora) {
-        OffsetDateTime dataHoraReferencia = validarDataHoraReferencia(agora);
-        garantirNaoExcluido();
-        garantirTransicaoPermitida(SituacaoEvento.CANCELADO);
-        this.situacao = SituacaoEvento.CANCELADO;
-        this.atualizadoEm = dataHoraReferencia;
-    }
-
-    public void concluir(OffsetDateTime agora) {
-        OffsetDateTime dataHoraReferencia = validarDataHoraReferencia(agora);
-        garantirNaoExcluido();
-        garantirTransicaoPermitida(SituacaoEvento.CONCLUIDO);
-        this.situacao = SituacaoEvento.CONCLUIDO;
+        this.situacao = SituacaoEvento.PUBLICADO.getCodigoPersistido();
         this.atualizadoEm = dataHoraReferencia;
     }
 
     public void reservarVagas(int quantidade, OffsetDateTime agora) {
         OffsetDateTime dataHoraReferencia = validarDataHoraReferencia(agora);
         garantirNaoExcluido();
-        if (this.situacao != SituacaoEvento.PUBLICADO) {
+        if (getSituacao() != SituacaoEvento.PUBLICADO) {
             throw new InvalidEventStateException("Somente eventos publicados aceitam reserva de vagas.");
         }
         if (!dataHoraReferencia.isBefore(this.terminoEm)) {
@@ -204,7 +170,12 @@ public class Evento {
         OffsetDateTime dataHoraReferencia = validarDataHoraReferencia(agora);
         garantirNaoExcluido();
         this.excluidoEm = dataHoraReferencia;
+        this.situacao = SituacaoEvento.CANCELADO.getCodigoPersistido();
         this.atualizadoEm = dataHoraReferencia;
+    }
+
+    public SituacaoEvento getSituacao() {
+        return estaExcluido() ? SituacaoEvento.CANCELADO : SituacaoEvento.PUBLICADO;
     }
 
     public int getVagasDisponiveis() {
@@ -222,14 +193,6 @@ public class Evento {
     private void garantirNaoExcluido() {
         if (estaExcluido()) {
             throw new InvalidEventStateException("Não é possível realizar operações em um evento excluído.");
-        }
-    }
-
-    private void garantirTransicaoPermitida(SituacaoEvento destino) {
-        if (!this.situacao.podeTransicionarPara(destino)) {
-            throw new InvalidEventStateException(
-                    "Transição de situação inválida: %s -> %s.".formatted(this.situacao, destino)
-            );
         }
     }
 

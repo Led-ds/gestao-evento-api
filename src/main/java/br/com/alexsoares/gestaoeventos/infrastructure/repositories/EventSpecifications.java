@@ -1,6 +1,7 @@
 package br.com.alexsoares.gestaoeventos.infrastructure.repositories;
 
 import br.com.alexsoares.gestaoeventos.domain.entities.Evento;
+import br.com.alexsoares.gestaoeventos.domain.entities.SituacaoEvento;
 import br.com.alexsoares.gestaoeventos.domain.services.EventoFiltro;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
@@ -16,11 +17,14 @@ public final class EventSpecifications {
     public static Specification<Evento> porFiltro(EventoFiltro filtro) {
         return (root, query, cb) -> {
             List<Predicate> predicados = new ArrayList<>();
-            predicados.add(cb.isNull(root.get("excluidoEm")));
 
             if (filtro != null) {
                 if (filtro.situacao() != null) {
-                    predicados.add(cb.equal(root.get("situacao"), filtro.situacao()));
+                    if (filtro.situacao() == SituacaoEvento.CANCELADO) {
+                        predicados.add(cb.isNotNull(root.get("excluidoEm")));
+                    } else {
+                        predicados.add(cb.isNull(root.get("excluidoEm")));
+                    }
                 }
                 if (filtro.busca() != null && !filtro.busca().isBlank()) {
                     String padrao = "%" + filtro.busca().trim().toLowerCase() + "%";

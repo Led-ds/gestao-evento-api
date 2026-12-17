@@ -4,6 +4,7 @@ import br.com.alexsoares.gestaoeventos.application.dto.EventoPaginaResposta;
 import br.com.alexsoares.gestaoeventos.application.dto.EventoRequisicao;
 import br.com.alexsoares.gestaoeventos.application.dto.EventoResposta;
 import br.com.alexsoares.gestaoeventos.application.openapi.EventoResourceOpenApi;
+import br.com.alexsoares.gestaoeventos.domain.entities.SituacaoEvento;
 import br.com.alexsoares.gestaoeventos.domain.exceptions.InvalidEventDataException;
 import br.com.alexsoares.gestaoeventos.domain.services.EventoFiltro;
 import br.com.alexsoares.gestaoeventos.domain.services.EventoServico;
@@ -24,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 
 @RestController
 @RequestMapping("/api/events")
@@ -41,10 +44,20 @@ public class EventoResource implements EventoResourceOpenApi {
     @GetMapping
     public ResponseEntity<EventoPaginaResposta> listar(
             @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "10") int size
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "status", required = false) String status,
+            @RequestParam(name = "startFrom", required = false) String startFrom,
+            @RequestParam(name = "startTo", required = false) String startTo
     ) {
         Pageable paginacao = criarPaginacao(page, size);
-        EventoPaginaResposta resposta = eventoServico.listar(EventoFiltro.vazio(), paginacao);
+        EventoFiltro filtro = new EventoFiltro(
+                search,
+                converterStatus(status),
+                converterDataHora(startFrom, "startFrom"),
+                converterDataHora(startTo, "startTo")
+        );
+        EventoPaginaResposta resposta = eventoServico.listar(filtro, paginacao);
         return ResponseEntity.ok(resposta);
     }
 
@@ -93,5 +106,34 @@ public class EventoResource implements EventoResourceOpenApi {
             );
         }
         return PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "inicioEm"));
+    }
+
+    private SituacaoEvento converterStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+        String valor = status.trim();
+        for (SituacaoEvento situacao : SituacaoEvento.values()) {
+            if (situacao.getCodigoPersistido().equals(valor)) {
+                return situacao;
+            }
+        }
+        throw new InvalidEventDataException(
+                "Parâmetro 'status' inválido: '%s'. Valores aceitos: PUBLISHED, CANCELLED.".formatted(valor)
+        );
+    }
+
+    private OffsetDateTime converterDataHora(String valor, String nomeParametro) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            return OffsetDateTime.parse(valor.trim());
+        } catch (DateTimeParseException ex) {
+            throw new InvalidEventDataException(
+                    "Parâmetro '%s' inválido: '%s'. Informe data e hora no formato ISO-8601 com offset ou Z."
+                            .formatted(nomeParametro, valor.trim())
+            );
+        }
     }
 }

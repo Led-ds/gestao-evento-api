@@ -44,7 +44,7 @@ public record EventoResposta(
         @JsonProperty("availableSeats")
         Integer vagasDisponiveis,
 
-        @Schema(description = "Situação atual do evento", example = "DRAFT")
+        @Schema(description = "Situação atual do evento", example = "PUBLISHED", allowableValues = {"PUBLISHED", "CANCELLED"})
         @JsonProperty("status")
         String situacao,
 

@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 
-@Schema(name = "EventoPaginaResposta", description = "Resposta paginada de eventos ativos")
+@Schema(name = "EventoPaginaResposta", description = "Resposta paginada de eventos")
 public record EventoPaginaResposta(
 
         @Schema(description = "Lista de eventos da página atual")
@@ -20,7 +20,7 @@ public record EventoPaginaResposta(
         @JsonProperty("size")
         int tamanho,
 
-        @Schema(description = "Total de eventos ativos encontrados", example = "25")
+        @Schema(description = "Total de eventos encontrados", example = "25")
         @JsonProperty("totalElements")
         long totalElementos,
 

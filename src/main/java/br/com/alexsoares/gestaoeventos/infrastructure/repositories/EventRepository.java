@@ -1,7 +1,6 @@
 package br.com.alexsoares.gestaoeventos.infrastructure.repositories;
 
 import br.com.alexsoares.gestaoeventos.domain.entities.Evento;
-import br.com.alexsoares.gestaoeventos.domain.entities.SituacaoEvento;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -20,7 +19,6 @@ public interface EventRepository extends JpaRepository<Evento, Long>, JpaSpecifi
             SELECT COUNT(e) > 0
             FROM Event e
             WHERE e.excluidoEm IS NULL
-              AND e.situacao <> :situacaoCancelada
               AND LOWER(e.local) = LOWER(:local)
               AND e.inicioEm < :terminoEm
               AND e.terminoEm > :inicioEm
@@ -28,8 +26,7 @@ public interface EventRepository extends JpaRepository<Evento, Long>, JpaSpecifi
     boolean existeConflitoDeAgenda(
             @Param("local") String local,
             @Param("inicioEm") OffsetDateTime inicioEm,
-            @Param("terminoEm") OffsetDateTime terminoEm,
-            @Param("situacaoCancelada") SituacaoEvento situacaoCancelada
+            @Param("terminoEm") OffsetDateTime terminoEm
     );
 
     @Query("""
@@ -37,7 +34,6 @@ public interface EventRepository extends JpaRepository<Evento, Long>, JpaSpecifi
             FROM Event e
             WHERE e.excluidoEm IS NULL
               AND e.id <> :idIgnorado
-              AND e.situacao <> :situacaoCancelada
               AND LOWER(e.local) = LOWER(:local)
               AND e.inicioEm < :terminoEm
               AND e.terminoEm > :inicioEm
@@ -46,7 +42,6 @@ public interface EventRepository extends JpaRepository<Evento, Long>, JpaSpecifi
             @Param("idIgnorado") Long idIgnorado,
             @Param("local") String local,
             @Param("inicioEm") OffsetDateTime inicioEm,
-            @Param("terminoEm") OffsetDateTime terminoEm,
-            @Param("situacaoCancelada") SituacaoEvento situacaoCancelada
+            @Param("terminoEm") OffsetDateTime terminoEm
     );
 }

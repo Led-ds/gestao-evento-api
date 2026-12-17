@@ -15,12 +15,6 @@ public interface EventoServico {
 
     EventoResposta atualizar(Long id, EventoRequisicao requisicao);
 
-    EventoResposta publicar(Long id);
-
-    EventoResposta cancelar(Long id);
-
-    EventoResposta concluir(Long id);
-
     EventoResposta reservarVagas(Long id, int quantidade);
 
     EventoResposta liberarVagas(Long id, int quantidade);

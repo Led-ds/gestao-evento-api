@@ -46,7 +46,7 @@ class EventServiceImplTest {
     }
 
     @Test
-    @DisplayName("Deve cadastrar evento quando não há conflito de agenda")
+    @DisplayName("Deve cadastrar evento já como PUBLISHED quando não há conflito de agenda")
     void deveCadastrarEventoSemConflito() {
         EventoRequisicao requisicao = new EventoRequisicao(
                 "Fórum Nacional de Inovação Portuária 2027",
@@ -58,7 +58,7 @@ class EventServiceImplTest {
         );
 
         when(eventRepository.existeConflitoDeAgenda(
-                "Terminal de Passageiros - Porto de Santos", INICIO, TERMINO, SituacaoEvento.CANCELADO
+                "Terminal de Passageiros - Porto de Santos", INICIO, TERMINO
         )).thenReturn(false);
         when(eventRepository.save(any(Evento.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -66,7 +66,7 @@ class EventServiceImplTest {
         EventoResposta criado = eventoServico.cadastrar(requisicao);
 
         assertThat(criado.titulo()).isEqualTo("Fórum Nacional de Inovação Portuária 2027");
-        assertThat(criado.situacao()).isEqualTo("DRAFT");
+        assertThat(criado.situacao()).isEqualTo("PUBLISHED");
         assertThat(criado.criadoEm()).isEqualTo(AGORA);
         verify(eventRepository).save(any(Evento.class));
     }
@@ -82,12 +82,13 @@ class EventServiceImplTest {
 
         assertThat(resposta.titulo()).isEqualTo("Simpósio de Operações Portuárias");
         assertThat(resposta.local()).isEqualTo("Porto de Santos");
+        assertThat(resposta.situacao()).isEqualTo("PUBLISHED");
         assertThatThrownBy(() -> eventoServico.buscarPorId(99L))
                 .isInstanceOf(EventNotFoundException.class);
     }
 
     @Test
-    @DisplayName("Deve excluir evento logicamente marcando a data de exclusão")
+    @DisplayName("Deve excluir evento logicamente preenchendo deleted_at e sincronizando situação para CANCELADO")
     void deveExcluirEventoLogicamente() {
         Evento evento = criarEvento("Workshop de Cabotagem", "Porto de Paranaguá", 50);
         when(eventRepository.findByIdAndExcluidoEmIsNull(1L)).thenReturn(Optional.of(evento));
@@ -97,7 +98,17 @@ class EventServiceImplTest {
 
         assertThat(evento.estaExcluido()).isTrue();
         assertThat(evento.getExcluidoEm()).isEqualTo(AGORA);
+        assertThat(evento.getSituacao()).isEqualTo(SituacaoEvento.CANCELADO);
         verify(eventRepository).save(evento);
+    }
+
+    @Test
+    @DisplayName("Deve expor apenas PUBLISHED e CANCELLED como valores do enum SituacaoEvento")
+    void devePossuirApenasDoisEstadosDeNegocio() {
+        assertThat(SituacaoEvento.values())
+                .containsExactly(SituacaoEvento.PUBLICADO, SituacaoEvento.CANCELADO);
+        assertThat(SituacaoEvento.PUBLICADO.getCodigoPersistido()).isEqualTo("PUBLISHED");
+        assertThat(SituacaoEvento.CANCELADO.getCodigoPersistido()).isEqualTo("CANCELLED");
     }
 
     private Evento criarEvento(String titulo, String local, Integer capacidade) {

@@ -20,7 +20,7 @@ public record EventoRequisicao(
         @Size(
                 min = Evento.TAMANHO_MINIMO_TITULO,
                 max = Evento.TAMANHO_MAXIMO_TITULO,
-                message = "O título deve ter entre 3 e 150 caracteres."
+                message = "O título deve ter entre 3 e 100 caracteres."
         )
         String titulo,
 
@@ -28,7 +28,7 @@ public record EventoRequisicao(
         @JsonProperty("description")
         @Size(
                 max = Evento.TAMANHO_MAXIMO_DESCRICAO,
-                message = "A descrição deve ter no máximo 2000 caracteres."
+                message = "A descrição deve ter no máximo 1000 caracteres."
         )
         String descricao,
 
@@ -49,7 +49,7 @@ public record EventoRequisicao(
         @Size(
                 min = Evento.TAMANHO_MINIMO_LOCAL,
                 max = Evento.TAMANHO_MAXIMO_LOCAL,
-                message = "O local deve ter entre 3 e 255 caracteres."
+                message = "O local deve ter entre 3 e 200 caracteres."
         )
         String local,
 

@@ -1,14 +1,9 @@
 package br.com.alexsoares.gestaoeventos.domain.entities;
 
-import jakarta.persistence.EnumeratedValue;
-
 public enum SituacaoEvento {
-    RASCUNHO("DRAFT"),
     PUBLICADO("PUBLISHED"),
-    CANCELADO("CANCELLED"),
-    CONCLUIDO("COMPLETED");
+    CANCELADO("CANCELLED");
 
-    @EnumeratedValue
     private final String codigoPersistido;
 
     SituacaoEvento(String codigoPersistido) {
@@ -20,18 +15,14 @@ public enum SituacaoEvento {
     }
 
     public boolean podeTransicionarPara(SituacaoEvento destino) {
-        return switch (this) {
-            case RASCUNHO -> destino == PUBLICADO || destino == CANCELADO;
-            case PUBLICADO -> destino == CONCLUIDO || destino == CANCELADO;
-            case CANCELADO, CONCLUIDO -> false;
-        };
+        return this == PUBLICADO && destino == CANCELADO;
     }
 
     public boolean permiteEdicao() {
-        return this == RASCUNHO || this == PUBLICADO;
+        return this == PUBLICADO;
     }
 
     public boolean ehFinal() {
-        return this == CANCELADO || this == CONCLUIDO;
+        return this == CANCELADO;
     }
 }
